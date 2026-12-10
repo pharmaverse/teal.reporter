@@ -20,7 +20,6 @@ Reporter <- R6::R6Class( # nolint: object_name_linter.
     #'
     initialize = function() {
       private$cards <- shiny::withReactiveDomain(NULL, do.call(shiny::reactiveValues, list()))
-      private$cached_html <- shiny::withReactiveDomain(NULL, do.call(shiny::reactiveValues, list()))
       private$open_previewer_r <- shiny::withReactiveDomain(NULL, do.call(shiny::reactiveVal, list(NULL)))
       invisible(self)
     },
@@ -53,14 +52,11 @@ Reporter <- R6::R6Class( # nolint: object_name_linter.
       }
 
       # Set up unique id for each card
-      names(new_cards) <- vapply(new_cards, function(card) {
-        sprintf("card_%s", substr(rlang::hash(list(deparse1(card), Sys.time())), 1, 8))
-      }, character(1L))
+      existing_ids <- names(shiny::isolate(shiny::reactiveValuesToList(private$cards)))
+      names(new_cards) <- .generate_card_ids(length(new_cards), existing_ids)
 
       for (card_id in names(new_cards)) {
-        card <- new_cards[[card_id]]
-        private$cards[[card_id]] <- card
-        private$cached_html[[card_id]] <- lapply(card, tools::toHTML)
+        private$cards[[card_id]] <- new_cards[[card_id]]
       }
       invisible(self)
     },
@@ -105,8 +101,8 @@ Reporter <- R6::R6Class( # nolint: object_name_linter.
       if (inherits(card, "ReportCard")) {
         card <- card$get_content()
       }
+      private$cached_html[[card_id]] <- NULL
       private$cards[[card_id]] <- card
-      private$cached_html[[card_id]] <- lapply(card, tools::toHTML)
       invisible(self)
     },
     #' @description Retrieves all `teal_card` objects contained in `Reporter`.
@@ -166,6 +162,7 @@ Reporter <- R6::R6Class( # nolint: object_name_linter.
       } else {
         private$cards <- shiny::withReactiveDomain(NULL, do.call(shiny::reactiveValues, list()))
       }
+      private$cached_html <- list()
       private$override_order <- character(0L)
       private$metadata <- list()
       invisible(self)
@@ -182,6 +179,9 @@ Reporter <- R6::R6Class( # nolint: object_name_linter.
       )
       for (card_id in ids) {
         private$cards[[card_id]] <- NULL
+        if (is.character(card_id)) {
+          private$cached_html[[card_id]] <- NULL
+        }
       }
       invisible(self)
     },
@@ -236,17 +236,21 @@ Reporter <- R6::R6Class( # nolint: object_name_linter.
       rlist <- list(name = "teal Reporter", version = "1", id = self$get_id(), cards = list())
       rlist[["metadata"]] <- self$get_metadata()
       cards <- self$get_cards()
-      for (i in seq_along(cards)) {
-        # we want to have list names being a class names to indicate the class for $from_list
-        card <- cards[[i]]
-        card_class <- class(card)[1]
-        u_card <- list()
-        tmp <- tempfile(fileext = ".rds")
-        suppressWarnings(saveRDS(card, file = tmp))
-        tmp_base <- basename(tmp)
-        file.copy(tmp, file.path(output_dir, tmp_base))
-        u_card[[card_class]] <- list(name = names(cards)[i], path = tmp_base)
-        rlist$cards <- c(rlist$cards, u_card)
+      n_cards <- length(cards)
+      if (n_cards > 0L) {
+        cards_list <- vector("list", n_cards)
+        card_classes <- character(n_cards)
+        card_names <- names(cards)
+        for (i in seq_len(n_cards)) {
+          # we want to have list names being a class names to indicate the class for $from_list
+          card <- cards[[i]]
+          card_classes[i] <- class(card)[1]
+          tmp_path <- tempfile(tmpdir = output_dir, fileext = ".rds")
+          suppressWarnings(saveRDS(card, file = tmp_path))
+          cards_list[[i]] <- list(name = card_names[i], path = basename(tmp_path))
+        }
+        names(cards_list) <- card_classes
+        rlist$cards <- cards_list
       }
       rlist
     },
@@ -303,23 +307,26 @@ Reporter <- R6::R6Class( # nolint: object_name_linter.
       stopifnot("Report JSON has to have name slot equal to teal Reporter" = rlist$name == "teal Reporter")
       stopifnot("Loaded Report id has to match the current instance one" = rlist$id == id)
       if (rlist$version %in% c("1")) {
-        new_cards <- list()
+        n_cards <- length(rlist$cards)
+        new_cards <- vector("list", n_cards)
+        new_names <- character(n_cards)
         cards_names <- names(rlist$cards)
         cards_names <- gsub("[.][0-9]*$", "", cards_names)
-        for (iter_c in seq_along(rlist$cards)) {
+        for (iter_c in seq_len(n_cards)) {
           card_class <- cards_names[iter_c]
           card <- rlist$cards[[iter_c]]
           if (card_class == "teal_card") {
             new_card <- readRDS(file.path(output_dir, card$path))
             class(new_card) <- "teal_card"
-            new_card <- list(new_card) # so that it doesn't loose class and can be used in self$append_cards
-            names(new_card) <- card$name
+            new_cards[[iter_c]] <- new_card
+            new_names[iter_c] <- card$name
           } else {
             new_card <- eval(str2lang(card_class))$new()
             new_card$from_list(card, output_dir)
+            new_cards[[iter_c]] <- new_card
           }
-          new_cards <- c(new_cards, new_card)
         }
+        names(new_cards) <- new_names
       } else {
         stop(
           sprintf(
@@ -368,7 +375,6 @@ Reporter <- R6::R6Class( # nolint: object_name_linter.
       stopifnot("There has to be at least one file in the loaded directory" = length(dir_files) > 0)
       stopifnot("Report.json file has to be in the loaded directory" = "Report.json" %in% basename(dir_files))
       json <- jsonlite::read_json(file.path(output_dir, "Report.json"))
-      self$reset()
       self$from_list(json, output_dir)
       invisible(self)
     },
@@ -394,11 +400,18 @@ Reporter <- R6::R6Class( # nolint: object_name_linter.
     #' @description Get cached HTML for a specific `teal_card` by its id.
     #' @param card_id (`character(1)`) the unique id of the card.
     get_cached_html = function(card_id) {
-      if (shiny::isRunning()) {
-        private$cached_html[[card_id]]
+      card <- if (shiny::isRunning()) {
+        private$cards[[card_id]]
       } else {
-        shiny::isolate(private$cached_html[[card_id]])
+        shiny::isolate(private$cards[[card_id]])
       }
+      if (is.null(card)) {
+        return(NULL)
+      }
+      if (is.null(private$cached_html[[card_id]])) {
+        private$cached_html[[card_id]] <- lapply(card, tools::toHTML)
+      }
+      private$cached_html[[card_id]]
     },
     #' @description Get the `Reporter` id
     #' @return `character(1)` the `Reporter` id.
@@ -430,7 +443,7 @@ Reporter <- R6::R6Class( # nolint: object_name_linter.
   private = list(
     id = "",
     cards = NULL, # reactiveValues
-    cached_html = NULL, # reactiveValues
+    cached_html = list(),
     open_previewer_r = NULL, # reactiveVal to trigger reactive contexts
     override_order = character(0L), # to sort cards (reactiveValues are not sortable)
     metadata = list(),
@@ -439,3 +452,26 @@ Reporter <- R6::R6Class( # nolint: object_name_linter.
   lock_objects = TRUE,
   lock_class = TRUE
 )
+
+#' Generate unique card IDs
+#' @param n (`integer(1)`) number of IDs to generate.
+#' @param existing_ids (`character`) existing card IDs to avoid colliding with.
+#' @return `character(n)` of unique card IDs.
+#' @keywords internal
+.generate_card_ids <- function(n, existing_ids = character(0L)) {
+  if (n == 0L) {
+    return(character(0L))
+  }
+  new_ids <- character(0L)
+  while (length(new_ids) < n) {
+    needed <- n - length(new_ids)
+    candidates <- sprintf(
+      "card_%04x%04x",
+      sample.int(65536L, needed, replace = TRUE) - 1L,
+      sample.int(65536L, needed, replace = TRUE) - 1L
+    )
+    candidates <- setdiff(candidates, c(existing_ids, new_ids))
+    new_ids <- c(new_ids, candidates)
+  }
+  new_ids
+}

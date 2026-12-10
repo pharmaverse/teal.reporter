@@ -106,4 +106,17 @@ testthat::describe("toHTML", {
       gsub("[0-9]{3,4}", "", as.character(expected))
     )
   })
+
+  it("does not leak graphics devices if plot rendering fails", {
+    registerS3method(
+      "print",
+      "failing_test_plot",
+      function(x, ...) stop("simulated plot error"),
+      envir = baseenv()
+    )
+    bad_plot <- structure(list(), class = c("failing_test_plot", "trellis"))
+    devs_before <- grDevices::dev.list()
+    testthat::expect_error(toHTML(bad_plot), "simulated plot error")
+    testthat::expect_identical(grDevices::dev.list(), devs_before)
+  })
 })

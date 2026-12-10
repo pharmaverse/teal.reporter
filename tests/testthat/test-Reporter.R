@@ -434,3 +434,86 @@ testthat::describe("teal.reporter::Reporter with custom template function", {
     )
   })
 })
+
+testthat::describe("Reporter performance and cache lifecycle", {
+  it("evaluates cached_html lazily and invalidates on replace, remove, and reset", {
+    render_calls <- 0L
+    registerS3method(
+      "toHTML",
+      "lazy_test_block",
+      function(x, ...) {
+        render_calls <<- render_calls + 1L
+        htmltools::tags$p(x$label)
+      },
+      envir = asNamespace("tools")
+    )
+
+    block1 <- structure(list(label = "first"), class = "lazy_test_block")
+    block2 <- structure(list(label = "second"), class = "lazy_test_block")
+    card1 <- teal_card(block1)
+    card2 <- teal_card(block2)
+
+    reporter <- teal.reporter::Reporter$new()
+    reporter$append_cards(list(card1))
+    testthat::expect_identical(render_calls, 0L)
+
+    card_id <- names(reporter$get_cards())[1]
+    html1 <- reporter$get_cached_html(card_id)
+    testthat::expect_identical(render_calls, 1L)
+    testthat::expect_identical(reporter$get_cached_html(card_id), html1)
+    testthat::expect_identical(render_calls, 1L)
+
+    reporter$replace_card(card2, card_id)
+    testthat::expect_identical(render_calls, 1L)
+    html2 <- reporter$get_cached_html(card_id)
+    testthat::expect_identical(render_calls, 2L)
+    testthat::expect_false(identical(html1, html2))
+
+    reporter$remove_cards(card_id)
+    testthat::expect_null(reporter$get_cached_html(card_id))
+
+    reporter$append_cards(list(card1))
+    card_id2 <- names(reporter$get_cards())[1]
+    invisible(reporter$get_cached_html(card_id2))
+    testthat::expect_identical(render_calls, 3L)
+
+    reporter$reset()
+    testthat::expect_null(reporter$get_cached_html(card_id2))
+    testthat::expect_length(reporter$.__enclos_env__$private$cached_html, 0L)
+  })
+
+  it("assigns unique IDs when appending identical cards simultaneously", {
+    card <- teal_card("## Identical", "Body")
+    reporter <- teal.reporter::Reporter$new()
+    reporter$append_cards(list(card, card, card))
+    ids <- names(reporter$get_cards())
+    testthat::expect_length(ids, 3L)
+    checkmate::expect_names(ids, type = "unique")
+  })
+
+  it("to_list writes RDS files directly to output_dir without leaking temp files", {
+    temp_dir <- withr::local_tempdir()
+    reporter <- test_reporter(test_card1(), test_card2())
+    before_rds <- list.files(tempdir(), pattern = "\\.rds$", full.names = TRUE)
+    rlist <- reporter$to_list(temp_dir)
+    after_rds <- list.files(tempdir(), pattern = "\\.rds$", full.names = TRUE)
+
+    testthat::expect_identical(setdiff(after_rds, before_rds), character(0L))
+    testthat::expect_length(rlist$cards, 2L)
+    testthat::expect_true(all(file.exists(file.path(temp_dir, vapply(rlist$cards, `[[`, character(1L), "path")))))
+  })
+
+  it("from_jsondir preserves existing cards if loading fails", {
+    temp_dir <- withr::local_tempdir()
+    saved <- teal.reporter::Reporter$new()$set_id("id_saved")$append_cards(test_card1())
+    saved$to_jsondir(temp_dir)
+
+    target <- teal.reporter::Reporter$new()$set_id("id_target")$append_cards(test_card2("Keep me"))
+    testthat::expect_error(
+      target$from_jsondir(temp_dir),
+      "Loaded Report id has to match the current instance one"
+    )
+    testthat::expect_length(target$get_cards(), 1L)
+    testthat::expect_identical(metadata(target$get_cards()[[1]], "title"), "Keep me")
+  })
+})
