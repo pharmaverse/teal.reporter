@@ -457,7 +457,7 @@ Reporter <- R6::R6Class( # nolint: object_name_linter.
 #' @param n (`integer(1)`) number of IDs to generate.
 #' @param existing_ids (`character`) existing card IDs to avoid colliding with.
 #' @return `character(n)` of unique card IDs.
-#' @keywords internal
+#' @noRd
 .generate_card_ids <- function(n, existing_ids = character(0L)) {
   if (n == 0L) {
     return(character(0L))

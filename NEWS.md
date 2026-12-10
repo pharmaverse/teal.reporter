@@ -1,5 +1,16 @@
 # teal.reporter 0.6.3.9002
 
+### Enhancements
+
+* Improved `Reporter$append_cards()`, `Reporter$from_list()`, and `Reporter$from_jsondir()` performance and memory usage for large reports by computing cached HTML lazily in `Reporter$get_cached_html()` and replacing `deparse1()` card ID generation with vectorized collision-safe ID generation.
+* Improved `Reporter$to_list()` and `Reporter$from_list()` by pre-allocating card lists and writing `.rds` files directly into `output_dir` without leaving orphaned temporary files in `tempdir()`.
+
+### Bug fixes
+
+* Cleared cached HTML entries in `Reporter$reset()` and `Reporter$remove_cards()` to prevent memory leaks across repeated report loads and resets.
+* Removed premature `self$reset()` in `Reporter$from_jsondir()` so existing cards are preserved if loading fails.
+* Guarded `grDevices::dev.off()` with `on.exit()` in plot `toHTML()` helpers so graphics devices are closed when rendering fails.
+
 ### Miscellaneous
 
 * teal.reporter has moved to the pharmaverse GitHub organisation: https://github.com/pharmaverse/teal.reporter.
