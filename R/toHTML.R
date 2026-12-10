@@ -175,8 +175,10 @@ toHTML.default <- function(x, ...) {
   on.exit(unlink(tmpfile), add = TRUE)
   dims <- .determine_default_dimensions(x)
   grDevices::png(filename = tmpfile, width = dims$width, height = dims$height)
+  dev <- grDevices::dev.cur()
+  on.exit(if (dev %in% grDevices::dev.list()) grDevices::dev.off(dev), add = TRUE)
   print(x)
-  grDevices::dev.off()
+  grDevices::dev.off(dev)
   shiny::tags$img(
     src = knitr::image_uri(tmpfile),
     style = sprintf("width: 100%%; height: auto; max-width: %fpx", dims$width)
@@ -208,9 +210,11 @@ toHTML.default <- function(x, ...) {
   tmpfile <- tempfile(fileext = ".png")
   on.exit(unlink(tmpfile), add = TRUE)
   grDevices::png(filename = tmpfile, width = dims$width, height = dims$height)
+  dev <- grDevices::dev.cur()
+  on.exit(if (dev %in% grDevices::dev.list()) grDevices::dev.off(dev), add = TRUE)
   grid::grid.newpage()
   grid::grid.draw(x)
-  grDevices::dev.off()
+  grDevices::dev.off(dev)
   shiny::tags$img(src = knitr::image_uri(tmpfile), style = sprintf("max-width: %fpx", dims$width))
 }
 
