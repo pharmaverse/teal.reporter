@@ -436,7 +436,7 @@ testthat::describe("teal.reporter::Reporter with custom template function", {
 })
 
 describe("Reporter performance and cache lifecycle", {
-  it("evaluates cached_html lazily and invalidates on replace, remove, and reset", {
+  it("evaluates cached_html lazily and memoizes repeated reads", {
     render_calls <- 0L
     registerS3method(
       "toHTML",
@@ -448,38 +448,64 @@ describe("Reporter performance and cache lifecycle", {
       envir = asNamespace("tools")
     )
 
-    block1 <- structure(list(label = "first"), class = "lazy_test_block")
-    block2 <- structure(list(label = "second"), class = "lazy_test_block")
-    card1 <- teal_card(block1)
-    card2 <- teal_card(block2)
-
+    card1 <- teal_card(structure(list(label = "first"), class = "lazy_test_block"))
     reporter <- teal.reporter::Reporter$new()
     reporter$append_cards(list(card1))
     expect_identical(render_calls, 0L)
 
     card_id <- names(reporter$get_cards())[1]
     html1 <- reporter$get_cached_html(card_id)
-    expect_identical(render_calls, 1L)
     expect_identical(reporter$get_cached_html(card_id), html1)
     expect_identical(render_calls, 1L)
+  })
+
+  it("invalidates cached_html when replacing a card", {
+    render_calls <- 0L
+    registerS3method(
+      "toHTML",
+      "lazy_test_block",
+      function(x, ...) {
+        render_calls <<- render_calls + 1L
+        htmltools::tags$p(x$label)
+      },
+      envir = asNamespace("tools")
+    )
+
+    card1 <- teal_card(structure(list(label = "first"), class = "lazy_test_block"))
+    card2 <- teal_card(structure(list(label = "second"), class = "lazy_test_block"))
+    reporter <- teal.reporter::Reporter$new()
+    reporter$append_cards(list(card1))
+
+    card_id <- names(reporter$get_cards())[1]
+    html1 <- reporter$get_cached_html(card_id)
 
     reporter$replace_card(card2, card_id)
     expect_identical(render_calls, 1L)
     html2 <- reporter$get_cached_html(card_id)
     expect_identical(render_calls, 2L)
     expect_false(identical(html1, html2))
+  })
+
+  it("clears cached_html when removing a card", {
+    reporter <- teal.reporter::Reporter$new()
+    reporter$append_cards(list(teal_card("## Hello")))
+    card_id <- names(reporter$get_cards())[1]
+    invisible(reporter$get_cached_html(card_id))
 
     reporter$remove_cards(card_id)
+    expect_null(reporter$.__enclos_env__$private$cached_html[[card_id]])
     expect_null(reporter$get_cached_html(card_id))
+  })
 
-    reporter$append_cards(list(card1))
-    card_id2 <- names(reporter$get_cards())[1]
-    invisible(reporter$get_cached_html(card_id2))
-    expect_identical(render_calls, 3L)
+  it("clears cached_html when resetting the reporter", {
+    reporter <- teal.reporter::Reporter$new()
+    reporter$append_cards(list(teal_card("## Hello")))
+    card_id <- names(reporter$get_cards())[1]
+    invisible(reporter$get_cached_html(card_id))
 
     reporter$reset()
-    expect_null(reporter$get_cached_html(card_id2))
     expect_length(reporter$.__enclos_env__$private$cached_html, 0L)
+    expect_null(reporter$get_cached_html(card_id))
   })
 
   it("retries rendering on subsequent get_cached_html calls if rendering fails", {
