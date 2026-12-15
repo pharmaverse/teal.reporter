@@ -203,30 +203,30 @@ style="margin-top:auto;margin-bottom:auto;flex:1 1 auto;"\> \#\>
 \<h2\>Document section\</h2\> \#\> \#\> \<p\>Lorem ipsum dolor sit
 amet\</p\> \#\> \#\> \<div class="accordion code_chunk"
 data-require-bs-caller="accordion()" data-require-bs-version="5"
-id="bslib-accordion-9416"\> \#\> \<div class="accordion-item"
+id="bslib-accordion-5619"\> \#\> \<div class="accordion-item"
 data-value="rcode"\> \#\> \<div class="accordion-header"\> \#\> \<button
 class="accordion-button collapsed" type="button"
-data-bs-toggle="collapse" data-bs-target="#bslib-accordion-panel-8945"
-aria-expanded="false" aria-controls="bslib-accordion-panel-8945"\> \#\>
+data-bs-toggle="collapse" data-bs-target="#bslib-accordion-panel-7091"
+aria-expanded="false" aria-controls="bslib-accordion-panel-7091"\> \#\>
 \<div class="accordion-icon"\>\</div\> \#\> \<div
 class="accordion-title"\> \#\> \<span\> \#\> \<i class="fas fa-code"
 role="presentation" aria-label="code icon"\>\</i\> \#\> R \#\> \</span\>
 \#\> \</div\> \#\> \</button\> \#\> \</div\> \#\> \<div
-id="bslib-accordion-panel-8945" class="accordion-collapse collapse"\>
+id="bslib-accordion-panel-7091" class="accordion-collapse collapse"\>
 \#\> \<div class="accordion-body"\> \#\> \<pre\>\<code
 class="language-R"\>a \&lt;- 2\</code\>\</pre\> \#\> \</div\> \#\>
 \</div\> \#\> \</div\> \#\> \</div\> \#\> \<div class="accordion
 code_chunk" data-require-bs-caller="accordion()"
-data-require-bs-version="5" id="bslib-accordion-6004"\> \#\> \<div
+data-require-bs-version="5" id="bslib-accordion-2684"\> \#\> \<div
 class="accordion-item" data-value="rcode"\> \#\> \<div
 class="accordion-header"\> \#\> \<button class="accordion-button
 collapsed" type="button" data-bs-toggle="collapse"
-data-bs-target="#bslib-accordion-panel-7589" aria-expanded="false"
-aria-controls="bslib-accordion-panel-7589"\> \#\> \<div
+data-bs-target="#bslib-accordion-panel-8705" aria-expanded="false"
+aria-controls="bslib-accordion-panel-8705"\> \#\> \<div
 class="accordion-icon"\>\</div\> \#\> \<div class="accordion-title"\>
 \#\> \<span\> \#\> \<i class="fas fa-code" role="presentation"
 aria-label="code icon"\>\</i\> \#\> R \#\> \</span\> \#\> \</div\> \#\>
-\</button\> \#\> \</div\> \#\> \<div id="bslib-accordion-panel-7589"
+\</button\> \#\> \</div\> \#\> \<div id="bslib-accordion-panel-8705"
 class="accordion-collapse collapse"\> \#\> \<div
 class="accordion-body"\> \#\> \<pre\>\<code
 class="language-R"\>plot(a)\</code\>\</pre\> \#\> \</div\> \#\> \</div\>

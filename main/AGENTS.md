@@ -95,7 +95,7 @@ applies to all packages within the teal framework.
 
 Follow the standard R package structure with teal-specific conventions:
 
-```
+```text
 package_name/
 ├── .gitlab-ci.yml    # CI/CD workflows
 ├── R/                # R source code

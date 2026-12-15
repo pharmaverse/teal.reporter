@@ -93,10 +93,10 @@ report <- c(
 
 # Subset the report to keep only the first two elements
 report[1:2]
-#> $f4d6240d
+#> $`5ec4e540`
 #> [1] "## Headline"
 #> 
-#> $`9425bfe0`
+#> $f6a23236
 #> [1] "This is `iris` table"
 #> 
 #> attr(,"class")

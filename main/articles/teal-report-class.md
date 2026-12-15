@@ -48,10 +48,10 @@ can use `c` method.
 \
 [`teal_card`](https://pharmaverse.github.io/teal.reporter/reference/teal_card.md)`(``report``)`
 
-    ## $dfddce88
+    ## $fbec5f8c
     ## [1] "## Document section"
     ## 
-    ## $`855f9bd3`
+    ## $e69ce60c
     ## [1] "Lorem ipsum dolor sit amet"
     ## 
     ## attr(,"class")
@@ -79,13 +79,13 @@ can access objects created during code execution.
 \
 [`teal_card`](https://pharmaverse.github.io/teal.reporter/reference/teal_card.md)`(``report``)`
 
-    ## $dfddce88
+    ## $fbec5f8c
     ## [1] "## Document section"
     ## 
-    ## $`855f9bd3`
+    ## $e69ce60c
     ## [1] "Lorem ipsum dolor sit amet"
     ## 
-    ## $`2542cd80`
+    ## $`442c5ad1`
     ## [1] "a <- 2"
     ## attr(,"params")
     ## list()
@@ -143,16 +143,16 @@ list.
 \
 [`teal_card`](https://pharmaverse.github.io/teal.reporter/reference/teal_card.md)`(``report``)`
 
-    ## $`5fd33c1a`
+    ## $afa73eb0
     ## [1] "# My report (replaced)"
     ## 
-    ## $dfddce88
+    ## $fbec5f8c
     ## [1] "## Document section"
     ## 
-    ## $`855f9bd3`
+    ## $e69ce60c
     ## [1] "Lorem ipsum dolor sit amet"
     ## 
-    ## $c2d8ab90
+    ## $adee5b65
     ## [[1]]
     ##   Sepal.Length Sepal.Width Petal.Length Petal.Width Species
     ## 1          5.1         3.5          1.4         0.2  setosa

@@ -447,12 +447,12 @@ card <- ReportCard$new()$append_text("Some text")$append_plot(
 #> `stat_bin()` using `bins = 30`. Pick better value `binwidth`.
 card$get_content()
 
-#> $`2b162095`
+#> $`585e5a4c`
 #> [1] "Some text"
 #> 
-#> $d942e1ad
+#> $`7a809c5d`
 #> 
-#> $`4fd5049d`
+#> $`8d1ab29f`
 #> [1] "Some text"
 #> 
 #> attr(,"class")
@@ -488,12 +488,12 @@ card <- ReportCard$new()$append_text("Some text")$append_plot(
 #> `stat_bin()` using `bins = 30`. Pick better value `binwidth`.
 card$get_content()
 
-#> $`9c0f60d2`
+#> $`57c19237`
 #> [1] "Some text"
 #> 
-#> $`111f57b1`
+#> $`3e7bfb54`
 #> 
-#> $`4b73411e`
+#> $aad3fddb
 #> [1] "Some text"
 #> 
 #> attr(,"class")
@@ -513,12 +513,12 @@ card$get_content()
 card$to_list(tempdir())
 #> Warning: The `output_dir` argument of `ReportCard$to_list()` is deprecated as of
 #> teal.reporter 0.6.0.
-#> $`9c0f60d2`
+#> $`57c19237`
 #> [1] "Some text"
 #> 
-#> $`111f57b1`
+#> $`3e7bfb54`
 #> 
-#> $`4b73411e`
+#> $aad3fddb
 #> [1] "Some text"
 #> 
 #> attr(,"metadata")
@@ -541,12 +541,12 @@ card <- ReportCard$new()$append_text("Some text")$append_plot(
 #> `stat_bin()` using `bins = 30`. Pick better value `binwidth`.
 card$get_content()
 
-#> $bae566da
+#> $`23c0aea4`
 #> [1] "Some text"
 #> 
-#> $`62b45d82`
+#> $`235fb086`
 #> 
-#> $`03407505`
+#> $ba2315bc
 #> [1] "Some text"
 #> 
 #> attr(,"class")
@@ -614,7 +614,7 @@ card <- ReportCard$new()$append_content(code_chunk("foo <- 2"))
 card <- ReportCard$new()$append_text("Some text")$append_metadata("rc", "a <- 2 + 2")
 
 card$get_content()
-#> $ab8439af
+#> $dda844dd
 #> [1] "Some text"
 #> 
 #> attr(,"class")
