@@ -552,7 +552,8 @@ reporter$to_jsondir(tmp_dir)
 \if{html}{\out{<a id="method-Reporter-from_jsondir"></a>}}
 \if{latex}{\out{\hypertarget{method-Reporter-from_jsondir}{}}}
 \subsection{\code{Reporter$from_jsondir()}}{
-  Reinitializes a \code{Reporter} from a \code{JSON } file and files in a specified directory.
+  Reinitializes a \code{Reporter} from a \code{JSON} file and files in a specified directory.
+Existing cards and metadata are only replaced after the report is successfully validated and loaded.
   \subsection{Usage}{
     \if{html}{\out{<div class="r">}}
     \preformatted{Reporter$from_jsondir(output_dir)}
