@@ -2,7 +2,7 @@
 
 ### Enhancements
 
-* Improved `Reporter$append_cards()`, `Reporter$from_list()`, and `Reporter$from_jsondir()` performance and memory usage for large reports by computing cached HTML lazily in `Reporter$get_cached_html()` and replacing `deparse1()` card ID generation with vectorized collision-safe ID generation.
+* Improved `Reporter$append_cards()`, `Reporter$from_list()`, and `Reporter$from_jsondir()` performance and memory usage for large reports by computing cached HTML lazily in `Reporter$get_cached_html()` and replacing `deparse1()` card ID generation with lightweight collision-safe ID generation that does not advance `.Random.seed`.
 * Improved `Reporter$to_list()` and `Reporter$from_list()` by allocating card lists in advance and writing `.rds` files directly into `output_dir` without leaving orphaned temporary files in `tempdir()`.
 
 ### Bug fixes

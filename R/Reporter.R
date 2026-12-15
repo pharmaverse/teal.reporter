@@ -237,21 +237,19 @@ Reporter <- R6::R6Class( # nolint: object_name_linter.
       rlist[["metadata"]] <- self$get_metadata()
       cards <- self$get_cards()
       n_cards <- length(cards)
-      if (n_cards > 0L) {
-        cards_list <- vector("list", n_cards)
-        card_classes <- character(n_cards)
-        card_names <- names(cards)
-        for (i in seq_len(n_cards)) {
-          # we want to have list names being a class names to indicate the class for $from_list
-          card <- cards[[i]]
-          card_classes[i] <- class(card)[1]
-          tmp_path <- tempfile(tmpdir = output_dir, fileext = ".rds")
-          suppressWarnings(saveRDS(card, file = tmp_path))
-          cards_list[[i]] <- list(name = card_names[i], path = basename(tmp_path))
-        }
-        names(cards_list) <- card_classes
-        rlist$cards <- cards_list
+      cards_list <- vector("list", n_cards)
+      card_classes <- character(n_cards)
+      card_names <- names(cards)
+      for (i in seq_len(n_cards)) {
+        # we want to have list names being a class names to indicate the class for $from_list
+        card <- cards[[i]]
+        card_classes[i] <- class(card)[1]
+        tmp_path <- tempfile(tmpdir = output_dir, fileext = ".rds")
+        suppressWarnings(saveRDS(card, file = tmp_path))
+        cards_list[[i]] <- list(name = card_names[i], path = basename(tmp_path))
       }
+      if (length(card_classes)) names(cards_list) <- card_classes
+      rlist$cards <- cards_list
       rlist
     },
     #' @description Extracts and saves all figure elements from the `teal_card` objects in the
@@ -358,7 +356,8 @@ Reporter <- R6::R6Class( # nolint: object_name_linter.
       )
       output_dir
     },
-    #' @description Reinitializes a `Reporter` from a `JSON ` file and files in a specified directory.
+    #' @description Reinitializes a `Reporter` from a `JSON` file and files in a specified directory.
+    #'   Existing cards and metadata are only replaced after the report is successfully validated and loaded.
     #' @param output_dir (`character(1)`) a path to the directory with files, `JSON` and statics.
     #' @return `self`, invisibly.
     #' @note if Report has an id when converting to JSON then It will be compared to the currently available one.
@@ -400,6 +399,7 @@ Reporter <- R6::R6Class( # nolint: object_name_linter.
     #' @description Get cached HTML for a specific `teal_card` by its id.
     #' @param card_id (`character(1)`) the unique id of the card.
     get_cached_html = function(card_id) {
+      checkmate::assert_string(card_id)
       card <- if (shiny::isRunning()) {
         private$cards[[card_id]]
       } else {
@@ -453,7 +453,7 @@ Reporter <- R6::R6Class( # nolint: object_name_linter.
   lock_class = TRUE
 )
 
-#' Generate unique card IDs
+#' Generate unique card IDs without advancing `.Random.seed`
 #' @param n (`integer(1)`) number of IDs to generate.
 #' @param existing_ids (`character`) existing card IDs to avoid colliding with.
 #' @return `character(n)` of unique card IDs.
@@ -462,13 +462,18 @@ Reporter <- R6::R6Class( # nolint: object_name_linter.
   if (n == 0L) {
     return(character(0L))
   }
+  ts <- as.numeric(Sys.time())
+  pid <- Sys.getpid()
   new_ids <- character(0L)
+  counter <- length(existing_ids)
   while (length(new_ids) < n) {
     needed <- n - length(new_ids)
-    candidates <- sprintf(
-      "card_%04x%04x",
-      sample.int(65536L, needed, replace = TRUE) - 1L,
-      sample.int(65536L, needed, replace = TRUE) - 1L
+    seq_ids <- counter + seq_len(needed)
+    counter <- counter + needed
+    candidates <- vapply(
+      seq_ids,
+      function(i) sprintf("card_%s", substr(rlang::hash(c(ts, pid, i)), 1L, 8L)),
+      character(1L)
     )
     candidates <- setdiff(candidates, c(existing_ids, new_ids))
     new_ids <- c(new_ids, candidates)
